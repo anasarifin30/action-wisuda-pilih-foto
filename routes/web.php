@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminPackageController;
 use App\Http\Controllers\ClientSelectionController;
 use App\Models\Package;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 // Beranda Publik Action Wisuda
 Route::get('/', function () {
@@ -49,3 +50,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function (): v
     Route::put('/paket/{package}', [AdminPackageController::class, 'update'])->name('packages.update');
     Route::delete('/paket/{package}', [AdminPackageController::class, 'destroy'])->name('packages.destroy');
 });
+
+// Fallback akses file preview lokal untuk shared hosting tanpa dukungan symlink
+Route::get('/storage/galleries/{path}', function (string $path) {
+    $cleanPath = 'galleries/' . ltrim($path, '/');
+    abort_if(str_contains($cleanPath, '..') || ! Storage::disk('public')->exists($cleanPath), 404);
+
+    return Storage::disk('public')->response($cleanPath);
+})->where('path', '.*');
